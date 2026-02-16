@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İş Günü Uyumluluk Takibi 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css" rel="stylesheet">
+    <style>
+        /* Takvim Hücre Renkleri */
+        .fc-day-sun, .fc-day-sat, .holiday-full { background-color: #fee2e2 !important; cursor: not-allowed !important; }
+        .holiday-half { background-color: #fef9c3 !important; cursor: not-allowed !important; }
+        .office-day { background-color: #10b981 !important; color: white !important; }
+        .leave-day { background-color: #f59e0b !important; color: white !important; }
+        .remote-day-bg { background-color: #eff6ff; }
+        
+        /* Ay dışı günler için stil */
+        .fc-day-other { background-color: #f8fafc !important; opacity: 0.4; pointer-events: none !important; cursor: default !important; }
+
+        /* Tatil İsmi Stili */
+        .holiday-name { font-size: 10px; color: #b91c1c; font-weight: 700; margin-top: 4px; display: block; line-height: 1.1; padding: 2px; }
+        .holiday-half .holiday-name { color: #854d0e; }
+
+        /* Menü ve Etkileşim */
+        #quickMenu { display: none; position: absolute; z-index: 1000; background: white; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); padding: 8px; border: 1px solid #e2e8f0; min-width: 160px; }
+        .fc-daygrid-day:not(.fc-day-other) { cursor: pointer; transition: background 0.2s; }
+        .fc-daygrid-day:not(.fc-day-other):hover:not(.holiday-full) { background-color: #f1f5f9; }
+        .legend-dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block; margin-right: 6px; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans p-4 md:p-10" onclick="hideQuickMenu()">
+
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-slate-800 tracking-tight text-emerald-600">Vakıfbank İş Günü Planlayıcı</h1>
+            <p class="text-slate-500 italic text-sm mt-1">2026 yılı için planlanmıştır</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <div class="lg:col-span-1 space-y-4">
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-lg mb-4 text-slate-700 italic text-center underline decoration-emerald-200">Uyumluluk Analizi</h3>
+                    <div id="statusResult" class="p-4 rounded-2xl mb-4 bg-slate-50 text-slate-500 text-center font-bold text-sm border border-slate-200 whitespace-pre-line">
+                        Hesaplanıyor...
+                    </div>
+                    
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between border-b pb-2 text-slate-600"><span>Toplam İş Günü:</span> <span id="totalWorkDays" class="font-bold">0</span></div>
+                        <div class="flex justify-between text-emerald-600"><span>🏢 Ofis:</span> <span id="officeCount" class="font-bold">0</span></div>
+                        <div class="flex justify-between text-blue-600"><span>🏠 Uzaktan:</span> <span id="remoteCount" class="font-bold">0</span></div>
+                        <div class="flex justify-between text-amber-600"><span>🏖️ İzin:</span> <span id="leaveCount" class="font-bold">0</span></div>
+                        
+                        <div class="mt-4 pt-4 border-t">
+                            <div class="flex justify-between mb-1 text-xs font-bold text-slate-600">
+                                <span>OFİS ORANI:</span>
+                                <span id="ratioPercent">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-2">
+                                <div id="ratioBar" class="bg-emerald-500 h-2 rounded-full transition-all" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-xs uppercase tracking-widest text-slate-400 mb-4 italic">💡 Önemli Bilgi</h3>
+                    <p class="text-[10px] leading-relaxed mb-4">
+                        Takvimde herhangi bir seçim yapılmayan tüm hafta içi günler sistem tarafından otomatik olarak <strong class="text-blue-300">"Uzaktan Çalışma"</strong> kabul edilir.
+                    </p>
+                    <hr class="border-slate-700 mb-4">
+                    <h3 class="font-bold text-xs uppercase tracking-widest text-slate-400 mb-4">Şirket Kuralları</h3>
+                    <ul class="space-y-4 text-[11px]">
+                        <li><span class="text-emerald-400 font-bold block mb-1">● %50 OFİS KURALI</span>Çalışılan günlerin en az yarısı ofiste geçmelidir.</li>
+                        <li><span class="text-blue-400 font-bold block mb-1">● MAKS. 3 GÜN UZAKTAN</span>Ardışık 4. iş gününde uzaktan çalışma yapılamaz. Hafta sonu bu zinciri kırmaz.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="lg:col-span-3 space-y-4">
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 relative">
+                    <div id="calendar"></div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap justify-center gap-6 text-xs font-semibold text-slate-600">
+                    <div class="flex items-center"><span class="legend-dot bg-[#10b981]"></span>Ofis Günü</div>
+                    <div class="flex items-center"><span class="legend-dot bg-[#eff6ff] border border-blue-100"></span>Uzaktan Çalışma</div>
+                    <div class="flex items-center"><span class="legend-dot bg-[#f59e0b]"></span>İzin</div>
+                    <div class="flex items-center"><span class="legend-dot bg-[#fee2e2]"></span>Resmi Tatil / Hafta Sonu</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="quickMenu" onclick="event.stopPropagation()">
+        <div class="flex flex-col gap-1">
+            <button onclick="applyType('office')" class="flex items-center gap-2 px-3 py-2 hover:bg-emerald-50 text-emerald-700 rounded-lg text-sm font-semibold transition">
+                <span class="w-2 h-2 bg-emerald-500 rounded-full"></span> Ofis Olarak İşaretle
+            </button>
+            <button onclick="applyType('leave')" class="flex items-center gap-2 px-3 py-2 hover:bg-amber-50 text-amber-700 rounded-lg text-sm font-semibold transition">
+                <span class="w-2 h-2 bg-amber-500 rounded-full"></span> İzin Olarak İşaretle
+            </button>
+            <div class="border-t my-1"></div>
+            <button onclick="applyType('clear')" class="flex items-center gap-2 px-3 py-2 hover:bg-slate-100 text-slate-500 rounded-lg text-xs font-medium transition">✕ Seçimi Kaldır (Uzaktan)</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+    <script>
+        let calendar;
+        let selectedDate = null;
+        let dayData = {}; 
+
+        const holidays = {
+            "2026-01-01": "Yılbaşı", 
+			"2026-03-19": "Ramazan Arife", 
+			"2026-03-20": "Ramazan 1.G", 
+			"2026-03-21": "Ramazan 2.G", 
+			"2026-03-22": "Ramazan 3.G", 
+			"2026-04-23": "Ulusal Egemenlik", 
+			"2026-05-01": "Emek ve Dayanışma", 
+			"2026-05-19": "Atatürk'ü Anma", 
+			"2026-05-26": "Kurban Arife", 
+			"2026-05-27": "Kurban 1.G", 
+			"2026-05-28": "Kurban 2.G", 
+			"2026-05-29": "Kurban 3.G", 
+			"2026-05-30": "Kurban 4.G", 
+			"2026-07-15": "Demokrasi Günü", 
+			"2026-08-30": "Zafer Bayramı", 
+			"2026-10-29": "Cumhuriyet Bayramı"
+        };
+
+        const holidaysFull = Object.keys(holidays).filter(d => !["2026-03-19", "2026-05-26"].includes(d));
+
+        function getLocalDateString(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+			buttonText: {
+        today: 'Bugün'
+    },
+                initialView: 'dayGridMonth',
+                locale: 'tr',
+                firstDay: 1,
+                headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
+                dayCellDidMount: (info) => {
+                    const dateStr = getLocalDateString(info.date);
+                    const day = info.date.getDay();
+                    
+                    if (holidays[dateStr]) {
+                        const nameSpan = document.createElement('span');
+                        nameSpan.className = 'holiday-name';
+                        nameSpan.innerText = holidays[dateStr];
+                        info.el.querySelector('.fc-daygrid-day-top').appendChild(nameSpan);
+                    }
+
+                    if (holidaysFull.includes(dateStr) || day === 0 || day === 6) {
+                        info.el.classList.add('holiday-full');
+                    } else if (["2026-03-19", "2026-05-26"].includes(dateStr)) {
+                        info.el.classList.add('holiday-half');
+                    } else if (!info.el.classList.contains('fc-day-other')) {
+                        info.el.classList.add('remote-day-bg');
+                    }
+                },
+                dateClick: (info) => {
+                    // Ay dışı gün ve resmi tatil kontrolü
+                    if (info.dayEl.classList.contains('fc-day-other')) return;
+                    const day = info.date.getDay();
+                    if (holidaysFull.includes(info.dateStr) || day === 0 || day === 6) return;
+                    showQuickMenu(info.jsEvent, info.dateStr);
+                },
+                datesSet: () => checkCompliance()
+            });
+            calendar.render();
+        });
+
+        function showQuickMenu(jsEvent, dateStr) {
+            jsEvent.stopPropagation();
+            selectedDate = dateStr;
+            const menu = document.getElementById('quickMenu');
+            menu.style.display = 'block';
+            menu.style.left = (jsEvent.pageX > window.innerWidth - 180 ? jsEvent.pageX - 160 : jsEvent.pageX) + 'px';
+            menu.style.top = jsEvent.pageY + 'px';
+        }
+
+        function hideQuickMenu() { document.getElementById('quickMenu').style.display = 'none'; }
+
+        function applyType(type) {
+            if (type === 'clear') delete dayData[selectedDate];
+            else dayData[selectedDate] = type;
+            refreshCalendar();
+            hideQuickMenu();
+        }
+
+        function refreshCalendar() {
+            calendar.removeAllEvents();
+            const events = Object.keys(dayData).map(date => ({
+                start: date,
+                title: dayData[date] === 'office' ? 'OFİS' : 'İZİN',
+                className: dayData[date] + '-day',
+                display: 'background'
+            }));
+            calendar.addEventSource(events);
+            checkCompliance();
+        }
+
+        function checkCompliance() {
+            const currentMonth = calendar.getDate();
+            const year = currentMonth.getFullYear();
+            const month = currentMonth.getMonth();
+            
+            let officeCount = 0, leaveCount = 0, remoteCount = 0;
+            let currentRemoteStreak = 0, maxRemoteStreak = 0;
+            const lastDay = new Date(year, month + 1, 0).getDate();
+
+            for (let d = 1; d <= lastDay; d++) {
+                const date = new Date(year, month, d);
+                const dateStr = getLocalDateString(date);
+                const dayNum = date.getDay();
+                
+                if (holidaysFull.includes(dateStr) || dayNum === 0 || dayNum === 6) { continue; }
+
+                const type = dayData[dateStr];
+                if (type === 'leave') {
+                    leaveCount++;
+                    currentRemoteStreak = 0; 
+                } else if (type === 'office') {
+                    officeCount++;
+                    currentRemoteStreak = 0; 
+                } else {
+                    remoteCount++;
+                    currentRemoteStreak++;
+                    if (currentRemoteStreak > maxRemoteStreak) { maxRemoteStreak = currentRemoteStreak; }
+                }
+            }
+
+            const totalWorkingDays = officeCount + remoteCount;
+            const officeRatio = totalWorkingDays > 0 ? (officeCount / totalWorkingDays) : 0;
+            const isRatioValid = officeRatio >= 0.5;
+            const isStreakValid = maxRemoteStreak <= 3;
+
+            document.getElementById('totalWorkDays').innerText = totalWorkingDays;
+            document.getElementById('officeCount').innerText = officeCount;
+            document.getElementById('remoteCount').innerText = remoteCount;
+            document.getElementById('leaveCount').innerText = leaveCount;
+            
+            const ratioPercent = Math.round(officeRatio * 100);
+            document.getElementById('ratioPercent').innerText = ratioPercent + "%";
+            document.getElementById('ratioBar').style.width = Math.min(ratioPercent, 100) + "%";
+            document.getElementById('ratioBar').style.backgroundColor = isRatioValid ? "#10b981" : "#ef4444";
+
+            const resultDiv = document.getElementById('statusResult');
+            if (isRatioValid && isStreakValid) {
+                resultDiv.innerText = "✓ UYUMLUSUN";
+                resultDiv.className = "p-4 rounded-2xl mb-4 bg-emerald-50 text-emerald-700 text-center font-bold border border-emerald-200 text-sm";
+            } else {
+                let msgs = [];
+                if (!isRatioValid) msgs.push(`• Ofis oranı %50 altı (%${ratioPercent})`);
+                if (!isStreakValid) msgs.push(`• Uzaktan sınırı (3 gün) aşıldı: ${maxRemoteStreak} gün`);
+                resultDiv.innerText = "✕ UYUMSUZSUN\n" + msgs.join("\n");
+                resultDiv.className = "p-4 rounded-2xl mb-4 bg-red-50 text-red-700 text-center font-bold border border-red-200 text-xs shadow-sm";
+            }
+        }
+    </script>
+</body>
+</html>
